@@ -331,6 +331,48 @@
     width: 100%;
   }
 
+  .ModeToggle {
+    border: 1px solid var(--primary);
+    border-radius: var(--radius);
+    display: flex;
+    margin-block-end: 1.5rem;
+    overflow: hidden;
+  }
+
+  .ModeToggle__btn {
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    color: var(--text);
+    flex: 1;
+    font-weight: 400;
+    padding: 0.65rem 1rem;
+
+    &:is(.ModeToggle__btn--active, [aria-pressed="true"]) {
+      background-color: var(--primary);
+      color: var(--bg);
+      font-weight: 600;
+    }
+  }
+
+  .TargetHeader {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: space-between;
+    margin-block-end: 0.75rem;
+  }
+
+  .TargetHeader__label {
+    margin: 0;
+  }
+
+  .TargetTypeToggle {
+    display: flex;
+    gap: 0.4rem;
+  }
+
   .Form__inputWrapper {
     position: relative;
   }
@@ -445,12 +487,17 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .Output__total--carbs::after {
+  .Output__total--carbs::after,
+  .Output__total--portion::after {
     content: 'g';
     color: var(--text);
     display: inline-block;
     font-size: 1.5rem;
     margin-inline-start: 0.25ch;
+  }
+
+  .Output__total--portion {
+    color: var(--secondary);
   }
 
   @container (width >= 480px) {

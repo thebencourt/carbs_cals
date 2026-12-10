@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   calculateNutrition,
+  calculateReverseNutrition,
   formatTotal,
   getActiveServingPreset,
 } from '../js/calculator.js';
@@ -75,6 +76,49 @@ describe('calculateNutrition', () => {
     );
     assert.equal(
       calculateNutrition({ amount: '100', calories: '-5', carbs: '20', serving: '100' }).valid,
+      false
+    );
+  });
+});
+
+describe('calculateReverseNutrition', () => {
+  it('calculates portion grams and calories for a target carb count', () => {
+    const result = calculateReverseNutrition({
+      target: '15',
+      targetType: 'carbs',
+      calories: '400',
+      carbs: '60',
+      serving: '100',
+    });
+    assert.deepEqual(result, { valid: true, portion: '25', calories: '100', carbs: '15' });
+  });
+
+  it('calculates portion grams and carbs for a target calorie count', () => {
+    const result = calculateReverseNutrition({
+      target: 200,
+      targetType: 'calories',
+      calories: 400,
+      carbs: 60,
+      serving: 100,
+    });
+    assert.deepEqual(result, { valid: true, portion: '50', calories: '200', carbs: '30' });
+  });
+
+  it('returns invalid when target nutrient is zero or inputs are missing/negative', () => {
+    assert.equal(
+      calculateReverseNutrition({ target: '15', targetType: 'carbs', calories: '200', carbs: '0', serving: '100' }).valid,
+      false
+    );
+    assert.equal(
+      calculateReverseNutrition({ target: '200', targetType: 'calories', calories: '0', carbs: '20', serving: '100' }).valid,
+      false
+    );
+    assert.equal(
+      calculateReverseNutrition({ target: '', targetType: 'carbs', calories: '200', carbs: '20', serving: '100' }).valid,
+      false
+    );
+    assert.equal(
+      calculateReverseNutrition({ target: '-5', targetType: 'carbs', calories: '200', carbs: '20', serving: '100' }).valid,
       false
     );
   });

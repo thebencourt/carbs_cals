@@ -220,6 +220,40 @@ test.describe('Carbs & Cals calculator', () => {
     await expect(page.locator('#importStatus')).toHaveText('No valid foods found in file.');
   });
 
+  test('calculates portion weight in reverse (By target) mode for carbs and calories', async ({ page }) => {
+    const reverseBtn = page.locator('#modeToggle button[data-mode="reverse"]');
+    const forwardBtn = page.locator('#modeToggle button[data-mode="forward"]');
+    const portionLine = page.locator('#portionOutputLine');
+
+    await expect(portionLine).toBeHidden();
+    await reverseBtn.click();
+    await expect(portionLine).toBeVisible();
+    await expect(page.locator('#targetAmount')).toBeFocused();
+
+    // Target 15g carbs from a food with 60g carbs & 400 cal per 100g -> 25g portion, 100 cal
+    await page.fill('#targetAmount', '15');
+    await page.fill('#calories', '400');
+    await page.fill('#carbs', '60');
+    await expect(page.locator('#portion-output')).toHaveText('25');
+    await expect(page.locator('#calories-output')).toHaveText('100');
+    await expect(page.locator('#carbs-output')).toHaveText('15');
+    await expect(page.locator('#save')).toBeEnabled();
+
+    // Switch target type to Calories (200 cal -> 50g portion, 30g carbs)
+    await page.click('#targetTypeToggle button[data-target-type="calories"]');
+    await page.fill('#targetAmount', '200');
+    await expect(page.locator('#portion-output')).toHaveText('50');
+    await expect(page.locator('#calories-output')).toHaveText('200');
+    await expect(page.locator('#carbs-output')).toHaveText('30');
+
+    // Switch back to By weight mode preserves synced portion (50g)
+    await forwardBtn.click();
+    await expect(portionLine).toBeHidden();
+    await expect(page.locator('#amount')).toHaveValue('50');
+    await expect(page.locator('#calories-output')).toHaveText('200');
+    await expect(page.locator('#carbs-output')).toHaveText('30');
+  });
+
   test('registers service worker and loads offline', async ({ page, context }) => {
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;

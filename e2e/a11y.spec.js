@@ -55,6 +55,16 @@ test.describe('Accessibility (WCAG 2.1 A/AA)', () => {
     await expectNoA11yViolations(page);
   });
 
+  test('reverse calculator (By target) view has no violations', async ({ page }) => {
+    await page.goto('/');
+    await page.click('#modeToggle button[data-mode="reverse"]');
+    await page.fill('#targetAmount', '15');
+    await page.fill('#calories', '400');
+    await page.fill('#carbs', '60');
+    await expect(page.locator('#portionOutputLine')).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+
   test('mobile viewport has no violations', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');

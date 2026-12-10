@@ -77,6 +77,73 @@ export function calculateNutrition({ amount, calories, carbs, serving }) {
 }
 
 /**
+ * Calculates the portion weight (g) needed to reach a carb or calorie target.
+ * @param {{
+ *   target: string|number,
+ *   targetType: 'carbs'|'calories',
+ *   calories: string|number,
+ *   carbs: string|number,
+ *   serving: string|number,
+ * }} input
+ * @returns {{ valid: boolean, portion: string, calories: string, carbs: string }}
+ */
+export function calculateReverseNutrition({ target, targetType, calories, carbs, serving }) {
+  const parsedTarget = parseNumericInput(target);
+  const parsedCalories = parseNumericInput(calories);
+  const parsedCarbs = parseNumericInput(carbs);
+  const parsedServing = parseNumericInput(serving);
+
+  if (!parsedTarget.present || (!parsedCalories.present && !parsedCarbs.present) || !parsedServing.present) {
+    return { valid: false, portion: '0', calories: '0', carbs: '0' };
+  }
+
+  const targetVal = parsedTarget.value;
+  const caloriesVal = parsedCalories.value;
+  const carbsVal = parsedCarbs.value;
+  const servingVal = parsedServing.value;
+
+  if (
+    !Number.isFinite(targetVal) ||
+    !Number.isFinite(caloriesVal) ||
+    !Number.isFinite(carbsVal) ||
+    !Number.isFinite(servingVal) ||
+    targetVal < 0 ||
+    caloriesVal < 0 ||
+    carbsVal < 0 ||
+    servingVal <= 0
+  ) {
+    return { valid: false, portion: '0', calories: '0', carbs: '0' };
+  }
+
+  let portionGrams;
+  let totalCals;
+  let totalCarbs;
+
+  if (targetType === 'carbs') {
+    if (carbsVal <= 0) {
+      return { valid: false, portion: '0', calories: '0', carbs: '0' };
+    }
+    portionGrams = (targetVal / carbsVal) * servingVal;
+    totalCarbs = targetVal;
+    totalCals = (caloriesVal / servingVal) * portionGrams;
+  } else {
+    if (caloriesVal <= 0) {
+      return { valid: false, portion: '0', calories: '0', carbs: '0' };
+    }
+    portionGrams = (targetVal / caloriesVal) * servingVal;
+    totalCals = targetVal;
+    totalCarbs = (carbsVal / servingVal) * portionGrams;
+  }
+
+  return {
+    valid: true,
+    portion: formatTotal(portionGrams),
+    calories: formatTotal(totalCals),
+    carbs: formatTotal(totalCarbs),
+  };
+}
+
+/**
  * Returns the active serving preset value, or '' when the serving size is custom.
  * @param {string} servingValue
  * @param {string[]} [presets]
