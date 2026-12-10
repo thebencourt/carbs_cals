@@ -20,7 +20,6 @@
       <h1>Carbs &amp; Cals</h1>
       <button
         class="Header__btn"
-        hidden
         id="listBtn"
         type="button"
         aria-label="Saved items"
@@ -42,7 +41,25 @@
           &times;
         </button>
       </div>
+      <div class="Sidebar__searchWrapper">
+        <input
+          type="search"
+          id="savedSearch"
+          class="Sidebar__search"
+          placeholder="Search saved foods..."
+          aria-label="Search saved foods"
+        />
+      </div>
       <ul class="Sidebar__list" id="savedList"></ul>
+      <p class="Sidebar__empty" id="savedEmpty" hidden>No saved foods yet.</p>
+      <div class="Sidebar__footer">
+        <div class="Sidebar__backupActions">
+          <button class="Form__btn Form__btn--secondary Sidebar__backupBtn" id="exportSaved" type="button">Export JSON</button>
+          <button class="Form__btn Form__btn--secondary Sidebar__backupBtn" id="importSaved" type="button">Import JSON</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden />
+        </div>
+        <p class="Sidebar__status" id="importStatus" aria-live="polite"></p>
+      </div>
     </aside>
     <form id="form" class="Form">
       <fieldset class="Form__fieldset">
