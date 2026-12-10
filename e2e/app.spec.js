@@ -220,6 +220,54 @@ test.describe('Carbs & Cals calculator', () => {
     await expect(page.locator('#importStatus')).toHaveText('No valid foods found in file.');
   });
 
+  test('builds a multi-item meal with running totals, item removal, and clear', async ({ page }) => {
+    const addToMealBtn = page.locator('#addToMeal');
+    const mealSection = page.locator('#mealSection');
+
+    await expect(addToMealBtn).toBeDisabled();
+    await expect(mealSection).toBeHidden();
+
+    // Add first item (ad-hoc)
+    await page.fill('#amount', '50');
+    await page.fill('#calories', '200');
+    await page.fill('#carbs', '40');
+    await expect(addToMealBtn).toBeEnabled();
+    await addToMealBtn.click();
+
+    await expect(mealSection).toBeVisible();
+    await expect(page.locator('#mealList .Meal__item')).toHaveCount(1);
+    await expect(page.locator('#mealList .Meal__itemName').first()).toHaveText('Item 1 (50g)');
+    await expect(page.locator('#meal-calories')).toHaveText('100');
+    await expect(page.locator('#meal-carbs')).toHaveText('20');
+    await expect(page.locator('#amount')).toBeFocused();
+
+    // Add second item
+    await page.fill('#amount', '100');
+    await page.fill('#calories', '150');
+    await page.fill('#carbs', '30');
+    await addToMealBtn.click();
+
+    await expect(page.locator('#mealList .Meal__item')).toHaveCount(2);
+    await expect(page.locator('#meal-calories')).toHaveText('250');
+    await expect(page.locator('#meal-carbs')).toHaveText('50');
+
+    // Persists across reload via sessionStorage
+    await page.reload();
+    await expect(mealSection).toBeVisible();
+    await expect(page.locator('#mealList .Meal__item')).toHaveCount(2);
+    await expect(page.locator('#meal-carbs')).toHaveText('50');
+
+    // Remove first item
+    await page.locator('#mealList .Meal__removeBtn').first().click();
+    await expect(page.locator('#mealList .Meal__item')).toHaveCount(1);
+    await expect(page.locator('#meal-calories')).toHaveText('150');
+    await expect(page.locator('#meal-carbs')).toHaveText('30');
+
+    // Clear meal
+    await page.click('#clearMeal');
+    await expect(mealSection).toBeHidden();
+  });
+
   test('registers service worker and loads offline', async ({ page, context }) => {
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;

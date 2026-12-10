@@ -55,6 +55,16 @@ test.describe('Accessibility (WCAG 2.1 A/AA)', () => {
     await expectNoA11yViolations(page);
   });
 
+  test('populated meal builder view has no violations', async ({ page }) => {
+    await page.goto('/');
+    await page.fill('#amount', '100');
+    await page.fill('#calories', '200');
+    await page.fill('#carbs', '40');
+    await page.click('#addToMeal');
+    await expect(page.locator('#mealSection')).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+
   test('mobile viewport has no violations', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');

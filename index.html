@@ -130,12 +130,40 @@
         >
           Save
         </button>
+        <button
+          class="Form__btn Form__btn--secondary"
+          disabled
+          id="addToMeal"
+          type="button"
+        >
+          + Add to meal
+        </button>
       </div>
     </form>
     <div class="Output" aria-live="polite" aria-atomic="true">
       <p class="Output__line"><output class="Output__total" id="calories-output" for="amount calories serving">0</output> calories</p>
       <p class="Output__line"><output class="Output__total Output__total--carbs" id="carbs-output" for="amount carbs serving">0</output> carbs</p>
     </div>
+    <section class="Meal" id="mealSection" hidden aria-label="Current meal">
+      <div class="Meal__header">
+        <h2 class="Meal__title">Current Meal</h2>
+        <button class="Meal__clearBtn" id="clearMeal" type="button">Clear meal</button>
+      </div>
+      <ul class="Meal__list" id="mealList"></ul>
+      <template id="mealItemTemplate">
+        <li class="Meal__item">
+          <div class="Meal__itemInfo">
+            <span class="Meal__itemName"></span>
+            <span class="Meal__itemMeta"></span>
+          </div>
+          <button class="Meal__removeBtn" type="button">&times;</button>
+        </li>
+      </template>
+      <div class="Meal__totals" aria-live="polite" aria-atomic="true">
+        <p class="Meal__totalLine"><output class="Meal__totalValue" id="meal-calories">0</output> calories</p>
+        <p class="Meal__totalLine"><output class="Meal__totalValue Meal__totalValue--carbs" id="meal-carbs">0</output> carbs</p>
+      </div>
+    </section>
     <dialog id="modal" class="modal" aria-labelledby="modalLabel" closedby="any">
       <form id="saveForm" class="Form">
         <div class="Form__fieldset">

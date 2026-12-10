@@ -1,4 +1,5 @@
 import { calculateNutrition, getActiveServingPreset } from './calculator.js';
+import { MealBuilder } from './meal.js';
 import { removeItem, upsertItem } from './savedItems.js';
 import { SaveModal } from './saveModal.js';
 import { Sidebar } from './sidebar.js';
@@ -7,6 +8,7 @@ import { loadSavedItems, saveSavedItems, STORAGE_KEY } from './storage.js';
 export class CarbCalculator {
   #form;
   #saveBtn;
+  #addToMealBtn;
   #numberInputs;
   #amount;
   #calories;
@@ -17,14 +19,17 @@ export class CarbCalculator {
   #caloriesOutput;
   #carbsOutput;
   #editingItemId = null;
+  #currentItemName = '';
   #saveModal;
   #sidebar;
+  #mealBuilder;
   #ac = new AbortController();
 
   constructor() {
     // Form & buttons
     this.#form = document.getElementById('form');
     this.#saveBtn = document.getElementById('save');
+    this.#addToMealBtn = document.getElementById('addToMeal');
 
     // Inputs
     this.#numberInputs = document.querySelectorAll('input[type="number"]');
@@ -65,15 +70,26 @@ export class CarbCalculator {
       onImport: this.#handleImport,
     });
 
+    this.#mealBuilder = new MealBuilder({
+      section: document.getElementById('mealSection'),
+      list: document.getElementById('mealList'),
+      itemTemplate: document.getElementById('mealItemTemplate'),
+      clearBtn: document.getElementById('clearMeal'),
+      caloriesOutput: document.getElementById('meal-calories'),
+      carbsOutput: document.getElementById('meal-carbs'),
+    });
+
     this.#init();
   }
 
   #init() {
     this.#sidebar.render();
+    this.#mealBuilder.render();
 
     const { signal } = this.#ac;
     this.#form.addEventListener('submit', this.#handleFormSubmit, { signal });
     this.#form.addEventListener('reset', this.#handleFormReset, { signal });
+    this.#addToMealBtn.addEventListener('click', this.#handleAddToMeal, { signal });
     this.#numberInputs.forEach(input => input.addEventListener('input', this.#calculate, { signal }));
     this.#serving.addEventListener('input', this.#syncServingPresets, { signal });
     this.#servingPresets.addEventListener('click', this.#handleServingPresetClick, { signal });
@@ -86,6 +102,7 @@ export class CarbCalculator {
     this.#ac.abort();
     this.#saveModal.destroy();
     this.#sidebar.destroy();
+    this.#mealBuilder.destroy();
   }
 
   /**
@@ -105,10 +122,12 @@ export class CarbCalculator {
    */
   #handleFormReset = () => {
     this.#editingItemId = null;
+    this.#currentItemName = '';
     setTimeout(() => {
       this.#caloriesOutput.textContent = '0';
       this.#carbsOutput.textContent = '0';
       this.#saveBtn.disabled = true;
+      this.#addToMealBtn.disabled = true;
       this.#syncServingPresets();
       this.#amount.focus();
     }, 0);
@@ -135,6 +154,28 @@ export class CarbCalculator {
     this.#caloriesOutput.textContent = result.calories;
     this.#carbsOutput.textContent = result.carbs;
     this.#saveBtn.disabled = !result.valid;
+    this.#addToMealBtn.disabled = !result.valid;
+  };
+
+  #handleAddToMeal = () => {
+    if (this.#addToMealBtn.disabled) {
+      return;
+    }
+
+    const calories = parseFloat(this.#caloriesOutput.textContent);
+    const carbs = parseFloat(this.#carbsOutput.textContent);
+    if (!Number.isFinite(calories) || !Number.isFinite(carbs)) {
+      return;
+    }
+
+    this.#mealBuilder.add({
+      label: this.#currentItemName,
+      amount: this.#amount.value,
+      calories,
+      carbs,
+    });
+
+    HTMLFormElement.prototype.reset.call(this.#form);
   };
 
   #openSaveModal = () => {
@@ -216,6 +257,7 @@ export class CarbCalculator {
     }
 
     this.#editingItemId = null;
+    this.#currentItemName = selected.name;
     this.#amount.value = '';
     this.#calories.value = selected.calories;
     this.#carbs.value = selected.carbs;
@@ -223,6 +265,7 @@ export class CarbCalculator {
     this.#caloriesOutput.textContent = '0';
     this.#carbsOutput.textContent = '0';
     this.#saveBtn.disabled = true;
+    this.#addToMealBtn.disabled = true;
 
     this.#syncServingPresets();
     this.#sidebar.close();
