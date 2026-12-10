@@ -21,6 +21,9 @@ class CarbCalculator {
 
     // Modal
     this.modal = document.getElementById('modal');
+    this.saveForm = document.getElementById('saveForm');
+    this.cancelSaveBtn = document.getElementById('cancelSave');
+    this.backdrop = document.getElementById('backdrop');
 
     // Sidebar
     this.sidebar = document.getElementById('sidebar');
@@ -37,6 +40,7 @@ class CarbCalculator {
     this.handleSavedItemClick = this.handleSavedItemClick.bind(this);
     this.calculate = this.calculate.bind(this);
     this.openModal = this.openModal.bind(this);
+    this.closeModal = this.closeModal.bind(this);
     this.save = this.save.bind(this);
     this.toggleButtons = this.toggleButtons.bind(this);
     this.showSavedItem = this.showSavedItem.bind(this);
@@ -60,7 +64,9 @@ class CarbCalculator {
     this.list.addEventListener('click', this.handleSavedItemClick);
     this.form.addEventListener('submit', this.calculate);
     this.saveBtn.addEventListener('click', this.openModal);
-    this.saveEntryBtn.addEventListener('click', this.save);
+    this.saveForm.addEventListener('submit', this.save);
+    this.cancelSaveBtn.addEventListener('click', this.closeModal);
+    this.backdrop.addEventListener('click', this.closeModal);
     this.numberInputs.forEach(i => i.addEventListener('input', this.toggleButtons));
   }
 
@@ -103,12 +109,16 @@ class CarbCalculator {
     const carbsVal = parseFloat(this.carbs.value) || 0;
     const servingVal = parseFloat(this.serving.value);
 
-    // Check values entered are valid
+    // Check values entered are valid and prevent division by zero or negative values
     if (
-      Number.isNaN(amountVal) ||
-      Number.isNaN(caloriesVal) ||
-      Number.isNaN(carbsVal) ||
-      Number.isNaN(servingVal)
+      !Number.isFinite(amountVal) ||
+      !Number.isFinite(caloriesVal) ||
+      !Number.isFinite(carbsVal) ||
+      !Number.isFinite(servingVal) ||
+      amountVal < 0 ||
+      caloriesVal < 0 ||
+      carbsVal < 0 ||
+      servingVal <= 0
     ) {
       return;
     }
@@ -147,9 +157,41 @@ class CarbCalculator {
   }
 
   /**
-   * Saves the entry to localStorage
+   * Closes the save entry modal without saving
    */
-  save() {
+  closeModal() {
+    this.modal.classList.remove('modal--active');
+    this.name.value = '';
+    if (!this.saveBtn.hasAttribute('hidden')) {
+      this.saveBtn.focus();
+    }
+  }
+
+  /**
+   * Handles Escape key to close the modal or sidebar
+   * @param {KeyboardEvent} ev
+   */
+  handleKeydown(ev) {
+    if (ev.key !== 'Escape') {
+      return;
+    }
+
+    if (this.modal.classList.contains('modal--active')) {
+      this.closeModal();
+    } else if (this.sidebar.classList.contains('Sidebar--active')) {
+      this.closeList();
+    }
+  }
+
+  /**
+   * Saves the entry to localStorage
+   * @param {Event} ev
+   */
+  save(ev) {
+    if (ev) {
+      ev.preventDefault();
+    }
+
     const trimmedName = this.name.value.trim();
     if (!trimmedName) {
       this.name.focus();
@@ -165,8 +207,8 @@ class CarbCalculator {
       id,
       name: trimmedName,
       amount: this.amount.value,
-      calories: this.caloriesOutput.textContent,
-      carbs: this.carbsOutput.textContent,
+      calories: this.calories.value,
+      carbs: this.carbs.value,
       serving: this.serving.value,
     };
 
@@ -232,16 +274,6 @@ class CarbCalculator {
       !this.sidebar.contains(ev.target) &&
       !this.listBtn.contains(ev.target)
     ) {
-      this.closeList();
-    }
-  }
-
-  /**
-   * Closes the sidebar on Escape
-   * @param {KeyboardEvent} ev
-   */
-  handleKeydown(ev) {
-    if (ev.key === 'Escape' && this.sidebar.classList.contains('Sidebar--active')) {
       this.closeList();
     }
   }
