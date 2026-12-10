@@ -74,13 +74,29 @@
       </div>
     </aside>
     <form id="form" class="Form">
+      <div class="ModeToggle" id="modeToggle" role="group" aria-label="Calculation mode">
+        <button class="ModeToggle__btn ModeToggle__btn--active" type="button" data-mode="forward" aria-pressed="true">By weight (g)</button>
+        <button class="ModeToggle__btn" type="button" data-mode="reverse" aria-pressed="false">By target</button>
+      </div>
       <fieldset class="Form__fieldset">
-        <legend class="Form__legend">Portion Information</legend>
+        <legend class="Form__legend" id="portionLegend">Portion Information</legend>
         <div class="Form__row">
-          <div class="Form__field">
+          <div class="Form__field" id="forwardField">
             <label class="Form__label" for="amount">Amount (<abbr title="grams">g</abbr>)</label>
             <div class="Form__inputWrapper">
               <input type="number" id="amount" placeholder="100" min="0" step="any" inputmode="decimal" />
+            </div>
+          </div>
+          <div class="Form__field" id="reverseField" hidden>
+            <div class="TargetHeader">
+              <label class="Form__label TargetHeader__label" for="targetAmount" id="targetLabel">Target Carbs (<abbr title="grams">g</abbr>)</label>
+              <div class="TargetTypeToggle" id="targetTypeToggle" role="group" aria-label="Target type">
+                <button class="ServingPresets__chip ServingPresets__chip--active" type="button" data-target-type="carbs" aria-pressed="true">Carbs</button>
+                <button class="ServingPresets__chip" type="button" data-target-type="calories" aria-pressed="false">Calories</button>
+              </div>
+            </div>
+            <div class="Form__inputWrapper">
+              <input type="number" id="targetAmount" placeholder="15" min="0" step="any" inputmode="decimal" />
             </div>
           </div>
         </div>
@@ -133,6 +149,7 @@
       </div>
     </form>
     <div class="Output" aria-live="polite" aria-atomic="true">
+      <p class="Output__line" id="portionOutputLine" hidden><output class="Output__total Output__total--portion" id="portion-output" for="targetAmount calories carbs serving">0</output> portion</p>
       <p class="Output__line"><output class="Output__total" id="calories-output" for="amount calories serving">0</output> calories</p>
       <p class="Output__line"><output class="Output__total Output__total--carbs" id="carbs-output" for="amount carbs serving">0</output> carbs</p>
     </div>
