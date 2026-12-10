@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  calculateNutrition,
+  formatTotal,
+  getActiveServingPreset,
+} from '../js/calculator.js';
+
+describe('formatTotal', () => {
+  it('strips .00 from whole numbers', () => {
+    assert.equal(formatTotal(100), '100');
+    assert.equal(formatTotal(0), '0');
+  });
+
+  it('rounds to two decimal places when fractional', () => {
+    assert.equal(formatTotal(12.345), '12.35');
+    assert.equal(formatTotal(12.3), '12.30');
+  });
+});
+
+describe('calculateNutrition', () => {
+  it('calculates calories and carbs proportionally to serving size', () => {
+    assert.deepEqual(
+      calculateNutrition({ amount: '150', calories: '200', carbs: '40', serving: '100' }),
+      { valid: true, calories: '300', carbs: '60' }
+    );
+  });
+
+  it('allows entering only calories or only carbs', () => {
+    assert.deepEqual(
+      calculateNutrition({ amount: '50', calories: '100', carbs: '', serving: '100' }),
+      { valid: true, calories: '50', carbs: '0' }
+    );
+    assert.deepEqual(
+      calculateNutrition({ amount: '50', calories: '', carbs: '25', serving: '100' }),
+      { valid: true, calories: '0', carbs: '12.50' }
+    );
+  });
+
+  it('returns invalid when required inputs are missing', () => {
+    assert.deepEqual(
+      calculateNutrition({ amount: '', calories: '100', carbs: '20', serving: '100' }),
+      { valid: false, calories: '0', carbs: '0' }
+    );
+    assert.deepEqual(
+      calculateNutrition({ amount: '100', calories: '', carbs: '', serving: '100' }),
+      { valid: false, calories: '0', carbs: '0' }
+    );
+    assert.deepEqual(
+      calculateNutrition({ amount: '100', calories: '100', carbs: '20', serving: '' }),
+      { valid: false, calories: '0', carbs: '0' }
+    );
+  });
+
+  it('rejects zero/negative serving sizes and negative values', () => {
+    assert.equal(
+      calculateNutrition({ amount: '100', calories: '100', carbs: '20', serving: '0' }).valid,
+      false
+    );
+    assert.equal(
+      calculateNutrition({ amount: '-10', calories: '100', carbs: '20', serving: '100' }).valid,
+      false
+    );
+    assert.equal(
+      calculateNutrition({ amount: '100', calories: '-5', carbs: '20', serving: '100' }).valid,
+      false
+    );
+  });
+});
+
+describe('getActiveServingPreset', () => {
+  it('returns the matching preset or empty string for custom values', () => {
+    assert.equal(getActiveServingPreset('100'), '100');
+    assert.equal(getActiveServingPreset(' 50 '), '50');
+    assert.equal(getActiveServingPreset('30'), '30');
+    assert.equal(getActiveServingPreset('75'), '');
+    assert.equal(getActiveServingPreset(''), '');
+  });
+});
