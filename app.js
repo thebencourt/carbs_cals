@@ -21,6 +21,9 @@ class CarbCalculator {
 
     // Modal
     this.modal = document.getElementById('modal');
+    this.saveForm = document.getElementById('saveForm');
+    this.cancelSaveBtn = document.getElementById('cancelSave');
+    this.backdrop = document.getElementById('backdrop');
 
     // Sidebar
     this.sidebar = document.getElementById('sidebar');
@@ -33,6 +36,8 @@ class CarbCalculator {
     this.handleSavedItemClick = this.handleSavedItemClick.bind(this);
     this.calculate = this.calculate.bind(this);
     this.openModal = this.openModal.bind(this);
+    this.closeModal = this.closeModal.bind(this);
+    this.handleKeydown = this.handleKeydown.bind(this);
     this.save = this.save.bind(this);
     this.toggleButtons = this.toggleButtons.bind(this);
     this.showSavedItem = this.showSavedItem.bind(this);
@@ -55,7 +60,10 @@ class CarbCalculator {
     this.list.addEventListener('click', this.handleSavedItemClick);
     this.form.addEventListener('submit', this.calculate);
     this.saveBtn.addEventListener('click', this.openModal);
-    this.saveEntryBtn.addEventListener('click', this.save);
+    this.saveForm.addEventListener('submit', this.save);
+    this.cancelSaveBtn.addEventListener('click', this.closeModal);
+    this.backdrop.addEventListener('click', this.closeModal);
+    document.addEventListener('keydown', this.handleKeydown);
     this.numberInputs.forEach(i => i.addEventListener('input', this.toggleButtons));
   }
 
@@ -124,9 +132,34 @@ class CarbCalculator {
   }
 
   /**
-   * Saves the entry to localStorage
+   * Closes the save entry modal without saving
    */
-  save() {
+  closeModal() {
+    this.modal.classList.remove('modal--active');
+    this.name.value = '';
+    if (!this.saveBtn.hasAttribute('hidden')) {
+      this.saveBtn.focus();
+    }
+  }
+
+  /**
+   * Handles Escape key to close the modal
+   * @param {KeyboardEvent} ev
+   */
+  handleKeydown(ev) {
+    if (ev.key === 'Escape' && this.modal.classList.contains('modal--active')) {
+      this.closeModal();
+    }
+  }
+
+  /**
+   * Saves the entry to localStorage
+   * @param {Event} ev
+   */
+  save(ev) {
+    if (ev) {
+      ev.preventDefault();
+    }
     const savedItems = localStorage.getItem('saved');
     const parsed = savedItems ? JSON.parse(savedItems) : [];
 
