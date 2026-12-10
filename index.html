@@ -51,7 +51,7 @@
           <div class="Form__field">
             <label class="Form__label" for="amount">Amount (<abbr title="grams">g</abbr>)</label>
             <div class="Form__inputWrapper">
-              <input type="number" id="amount" placeholder="100" min="0" step="0.1" />
+              <input type="number" id="amount" placeholder="100" min="0" step="any" inputmode="decimal" />
             </div>
           </div>
         </div>
@@ -62,19 +62,25 @@
           <div class="Form__field Form__field--sm-2 Form__field--md-3">
             <label class="Form__label" for="calories">Calories</label>
             <div class="Form__inputWrapper">
-              <input type="number" id="calories" placeholder="50" min="0" step="0.1" />
+              <input type="number" id="calories" placeholder="50" min="0" step="any" inputmode="decimal" />
             </div>
           </div>
           <div class="Form__field Form__field--sm-2 Form__field--md-3">
             <label class="Form__label" for="carbs">Carbs (<abbr title="grams">g</abbr>)</label>
             <div class="Form__inputWrapper">
-              <input type="number" id="carbs" placeholder="10" min="0" step="0.1" />
+              <input type="number" id="carbs" placeholder="10" min="0" step="any" inputmode="decimal" />
             </div>
           </div>
           <div class="Form__field Form__field--md-3">
             <label class="Form__label" for="serving">Serving Size (<abbr title="grams">g</abbr>)</label>
             <div class="Form__inputWrapper">
-              <input type="number" id="serving" placeholder="100" min="0.1" step="0.1" />
+              <input type="number" id="serving" placeholder="100" value="100" min="0.01" step="any" inputmode="decimal" />
+            </div>
+            <div class="ServingPresets" id="servingPresets" role="group" aria-label="Serving size presets">
+              <button class="ServingPresets__chip ServingPresets__chip--active" type="button" data-serving="100">100g</button>
+              <button class="ServingPresets__chip" type="button" data-serving="50">50g</button>
+              <button class="ServingPresets__chip" type="button" data-serving="30">30g</button>
+              <button class="ServingPresets__chip" type="button" data-serving="">Custom</button>
             </div>
           </div>
         </div>
