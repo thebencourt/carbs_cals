@@ -85,20 +85,23 @@
           </div>
         </div>
       </fieldset>
-      <button
-        class="Form__btn"
-        id="calculate"
-      >
-        Calculate
-      </button>
-      <button
-        class="Form__btn"
-        hidden
-        id="save"
-        type="button"
-      >
-        Save
-      </button>
+      <div class="Form__actions">
+        <button
+          class="Form__btn Form__btn--secondary"
+          id="reset"
+          type="button"
+        >
+          Reset
+        </button>
+        <button
+          class="Form__btn"
+          disabled
+          id="save"
+          type="button"
+        >
+          Save
+        </button>
+      </div>
     </form>
     <div class="Output" aria-live="polite" aria-atomic="true">
       <p class="Output__line"><span class="Output__total" id="calories-output">0</span> calories</p>
