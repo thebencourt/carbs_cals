@@ -1,6 +1,13 @@
 import { calculateNutrition, getActiveServingPreset } from './calculator.js';
 import { removeItem, upsertItem } from './savedItems.js';
 import { SaveModal } from './saveModal.js';
+import {
+  calculateBolusUnits,
+  ICR_STORAGE_KEY,
+  loadIcrSettings,
+  saveIcrSettings,
+  SettingsModal,
+} from './settings.js';
 import { Sidebar } from './sidebar.js';
 import { loadSavedItems, saveSavedItems, STORAGE_KEY } from './storage.js';
 
@@ -16,8 +23,12 @@ export class CarbCalculator {
   #servingPresetBtns;
   #caloriesOutput;
   #carbsOutput;
+  #insulinOutputLine;
+  #insulinOutput;
+  #settingsBtn;
   #editingItemId = null;
   #saveModal;
+  #settingsModal;
   #sidebar;
   #ac = new AbortController();
 
@@ -25,9 +36,10 @@ export class CarbCalculator {
     // Form & buttons
     this.#form = document.getElementById('form');
     this.#saveBtn = document.getElementById('save');
+    this.#settingsBtn = document.getElementById('settingsBtn');
 
     // Inputs
-    this.#numberInputs = document.querySelectorAll('input[type="number"]');
+    this.#numberInputs = this.#form.querySelectorAll('input[type="number"]');
     this.#amount = document.getElementById('amount');
     this.#calories = document.getElementById('calories');
     this.#carbs = document.getElementById('carbs');
@@ -38,6 +50,8 @@ export class CarbCalculator {
     // Outputs
     this.#caloriesOutput = document.getElementById('calories-output');
     this.#carbsOutput = document.getElementById('carbs-output');
+    this.#insulinOutputLine = document.getElementById('insulinOutputLine');
+    this.#insulinOutput = document.getElementById('insulin-output');
 
     // Sub-controllers
     this.#saveModal = new SaveModal({
@@ -46,6 +60,15 @@ export class CarbCalculator {
       nameInput: document.getElementById('name'),
       onSave: this.#handleSave,
       onClose: this.#handleModalClose,
+    });
+
+    this.#settingsModal = new SettingsModal({
+      modal: document.getElementById('settingsModal'),
+      form: document.getElementById('settingsForm'),
+      enabledInput: document.getElementById('icrEnabled'),
+      ratioInput: document.getElementById('icrRatio'),
+      roundingSelect: document.getElementById('icrRounding'),
+      onSave: this.#handleSettingsSave,
     });
 
     this.#sidebar = new Sidebar({
@@ -74,17 +97,20 @@ export class CarbCalculator {
     const { signal } = this.#ac;
     this.#form.addEventListener('submit', this.#handleFormSubmit, { signal });
     this.#form.addEventListener('reset', this.#handleFormReset, { signal });
+    this.#settingsBtn.addEventListener('click', this.#openSettingsModal, { signal });
     this.#numberInputs.forEach(input => input.addEventListener('input', this.#calculate, { signal }));
     this.#serving.addEventListener('input', this.#syncServingPresets, { signal });
     this.#servingPresets.addEventListener('click', this.#handleServingPresetClick, { signal });
     window.addEventListener('storage', this.#handleStorage, { signal });
 
     this.#syncServingPresets();
+    this.#updateInsulinDisplay(0);
   }
 
   destroy() {
     this.#ac.abort();
     this.#saveModal.destroy();
+    this.#settingsModal.destroy();
     this.#sidebar.destroy();
   }
 
@@ -108,6 +134,7 @@ export class CarbCalculator {
     setTimeout(() => {
       this.#caloriesOutput.textContent = '0';
       this.#carbsOutput.textContent = '0';
+      this.#updateInsulinDisplay(0);
       this.#saveBtn.disabled = true;
       this.#syncServingPresets();
       this.#amount.focus();
@@ -115,12 +142,15 @@ export class CarbCalculator {
   };
 
   /**
-   * Keeps saved items in sync when modified in another tab.
+   * Keeps saved items and ICR settings in sync when modified in another tab.
    * @param {StorageEvent} ev
    */
   #handleStorage = ev => {
     if (ev.key === STORAGE_KEY || ev.key === null) {
       this.#sidebar.render();
+    }
+    if (ev.key === ICR_STORAGE_KEY || ev.key === null) {
+      this.#updateInsulinDisplay(parseFloat(this.#carbsOutput.textContent) || 0);
     }
   };
 
@@ -134,7 +164,29 @@ export class CarbCalculator {
 
     this.#caloriesOutput.textContent = result.calories;
     this.#carbsOutput.textContent = result.carbs;
+    this.#updateInsulinDisplay(result.valid ? parseFloat(result.carbs) : 0);
     this.#saveBtn.disabled = !result.valid;
+  };
+
+  /**
+   * @param {number} totalCarbs
+   */
+  #updateInsulinDisplay = totalCarbs => {
+    const bolus = calculateBolusUnits(totalCarbs, loadIcrSettings());
+    this.#insulinOutput.textContent = bolus.units;
+    this.#insulinOutputLine.hidden = !bolus.visible;
+  };
+
+  #openSettingsModal = () => {
+    this.#settingsModal.open(loadIcrSettings());
+  };
+
+  /**
+   * @param {{ enabled: boolean, ratio: number, rounding: number }} settings
+   */
+  #handleSettingsSave = settings => {
+    saveIcrSettings(settings);
+    this.#updateInsulinDisplay(parseFloat(this.#carbsOutput.textContent) || 0);
   };
 
   #openSaveModal = () => {
@@ -222,6 +274,7 @@ export class CarbCalculator {
     this.#serving.value = selected.serving || '100';
     this.#caloriesOutput.textContent = '0';
     this.#carbsOutput.textContent = '0';
+    this.#updateInsulinDisplay(0);
     this.#saveBtn.disabled = true;
 
     this.#syncServingPresets();

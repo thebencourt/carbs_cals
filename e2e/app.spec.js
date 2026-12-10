@@ -220,6 +220,46 @@ test.describe('Carbs & Cals calculator', () => {
     await expect(page.locator('#importStatus')).toHaveText('No valid foods found in file.');
   });
 
+  test('configures insulin-to-carb ratio and calculates bolus units live', async ({ page }) => {
+    const insulinLine = page.locator('#insulinOutputLine');
+    await expect(insulinLine).toBeHidden();
+
+    // Open settings and enable ICR (1u per 10g, 0.5u rounding)
+    await page.click('#settingsBtn');
+    await expect(page.locator('#settingsModal')).toBeVisible();
+    await page.check('#icrEnabled');
+    await page.fill('#icrRatio', '10');
+    await page.selectOption('#icrRounding', '0.5');
+    await page.click('#saveSettings');
+    await expect(page.locator('#settingsModal')).toBeHidden();
+    await expect(insulinLine).toBeVisible();
+    await expect(page.locator('#insulin-output')).toHaveText('0');
+
+    // Enter portion: 23g carbs -> 2.3u -> rounds to 2.5u
+    await page.fill('#amount', '100');
+    await page.fill('#carbs', '23');
+    await expect(page.locator('#insulin-output')).toHaveText('2.5');
+
+    // Change rounding to whole unit -> 2u
+    await page.click('#settingsBtn');
+    await page.selectOption('#icrRounding', '1');
+    await page.click('#saveSettings');
+    await expect(page.locator('#insulin-output')).toHaveText('2');
+
+    // Persists across reload
+    await page.reload();
+    await expect(insulinLine).toBeVisible();
+    await page.fill('#amount', '100');
+    await page.fill('#carbs', '23');
+    await expect(page.locator('#insulin-output')).toHaveText('2');
+
+    // Disable ICR hides estimate
+    await page.click('#settingsBtn');
+    await page.uncheck('#icrEnabled');
+    await page.click('#saveSettings');
+    await expect(insulinLine).toBeHidden();
+  });
+
   test('registers service worker and loads offline', async ({ page, context }) => {
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;

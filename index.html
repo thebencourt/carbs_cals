@@ -17,6 +17,14 @@
   </head>
   <body>
     <header class="Header">
+      <button
+        class="Header__btn Header__btn--left"
+        id="settingsBtn"
+        type="button"
+        aria-label="Insulin ratio settings"
+      >
+        <svg class="Header__btnIcon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
       <h1>Carbs &amp; Cals</h1>
       <button
         class="Header__btn"
@@ -135,6 +143,7 @@
     <div class="Output" aria-live="polite" aria-atomic="true">
       <p class="Output__line"><output class="Output__total" id="calories-output" for="amount calories serving">0</output> calories</p>
       <p class="Output__line"><output class="Output__total Output__total--carbs" id="carbs-output" for="amount carbs serving">0</output> carbs</p>
+      <p class="Output__line Output__line--insulin" id="insulinOutputLine" hidden><output class="Output__total Output__total--insulin" id="insulin-output" for="amount carbs serving">0</output> units</p>
     </div>
     <dialog id="modal" class="modal" aria-labelledby="modalLabel" closedby="any">
       <form id="saveForm" class="Form">
@@ -160,6 +169,58 @@
             <button
               class="Form__btn"
               id="saveEntry"
+              type="submit"
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="settingsModal" class="modal" aria-labelledby="settingsModalLabel" closedby="any">
+      <form id="settingsForm" class="Form">
+        <div class="Form__fieldset">
+          <h2 class="Settings__title" id="settingsModalLabel">Insulin Ratio Settings</h2>
+          <div class="Form__row">
+            <div class="Form__field">
+              <label class="Settings__checkboxLabel" for="icrEnabled">
+                <input type="checkbox" id="icrEnabled" />
+                <span>Show insulin bolus estimate</span>
+              </label>
+            </div>
+            <div class="Form__field">
+              <label class="Form__label" for="icrRatio">Carb ratio (1 unit per X <abbr title="grams">g</abbr> carbs)</label>
+              <div class="Form__inputWrapper">
+                <input type="number" id="icrRatio" placeholder="10" min="0.5" step="any" inputmode="decimal" />
+              </div>
+            </div>
+            <div class="Form__field">
+              <label class="Form__label" for="icrRounding">Rounding increment</label>
+              <div class="Form__inputWrapper">
+                <select id="icrRounding" class="Form__select">
+                  <option value="0.5">Half unit (0.5u)</option>
+                  <option value="1">Whole unit (1u)</option>
+                  <option value="0.1">Exact (0.1u)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <p class="Settings__disclaimer">
+            Estimate only — does not account for active insulin (IOB) or blood glucose corrections.
+          </p>
+          <div class="modal__actions">
+            <button
+              class="Form__btn Form__btn--secondary"
+              id="cancelSettings"
+              type="button"
+              commandfor="settingsModal"
+              command="close"
+            >
+              Cancel
+            </button>
+            <button
+              class="Form__btn"
+              id="saveSettings"
               type="submit"
             >
               Save
