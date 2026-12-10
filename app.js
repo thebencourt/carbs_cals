@@ -2,7 +2,7 @@ class CarbCalculator {
   constructor() {
     // Form/buttons
     this.form = document.getElementById('form');
-    this.calculateBtn = document.getElementById('calculate');
+    this.resetBtn = document.getElementById('reset');
     this.saveBtn = document.getElementById('save');
     this.saveEntryBtn = document.getElementById('saveEntry');
     this.listBtn = document.getElementById('listBtn');
@@ -50,12 +50,13 @@ class CarbCalculator {
     this.exportSavedItems = this.exportSavedItems.bind(this);
     this.handleImportFile = this.handleImportFile.bind(this);
     this.calculate = this.calculate.bind(this);
+    this.reset = this.reset.bind(this);
+    this.handleFormSubmit = this.handleFormSubmit.bind(this);
     this.openModal = this.openModal.bind(this);
     this.closeModal = this.closeModal.bind(this);
     this.handleModalClick = this.handleModalClick.bind(this);
     this.handleModalClose = this.handleModalClose.bind(this);
     this.save = this.save.bind(this);
-    this.toggleButtons = this.toggleButtons.bind(this);
     this.handleServingPresetClick = this.handleServingPresetClick.bind(this);
     this.syncServingPresets = this.syncServingPresets.bind(this);
     this.showSavedItem = this.showSavedItem.bind(this);
@@ -78,13 +79,14 @@ class CarbCalculator {
     document.addEventListener('click', this.handleOutsideClick);
     document.addEventListener('keydown', this.handleKeydown);
     this.list.addEventListener('click', this.handleSavedItemClick);
-    this.form.addEventListener('submit', this.calculate);
+    this.form.addEventListener('submit', this.handleFormSubmit);
+    this.resetBtn.addEventListener('click', this.reset);
     this.saveBtn.addEventListener('click', this.openModal);
     this.saveForm.addEventListener('submit', this.save);
     this.cancelSaveBtn.addEventListener('click', this.closeModal);
     this.modal.addEventListener('click', this.handleModalClick);
     this.modal.addEventListener('close', this.handleModalClose);
-    this.numberInputs.forEach(i => i.addEventListener('input', this.toggleButtons));
+    this.numberInputs.forEach(i => i.addEventListener('input', this.calculate));
     this.serving.addEventListener('input', this.syncServingPresets);
     this.servingPresets.addEventListener('click', this.handleServingPresetClick);
     this.syncServingPresets();
@@ -109,17 +111,26 @@ class CarbCalculator {
   }
 
   /**
-   * Basic validation and calculate values
-   * @param {ev} Event The form submit event
+   * Handles form submit (Enter key) by opening Save modal if calculation is valid
+   * @param {Event} ev
    */
-  calculate(ev) {
-    if (ev) {
-      ev.preventDefault();
+  handleFormSubmit(ev) {
+    ev.preventDefault();
+    this.calculate();
+    if (!this.saveBtn.disabled) {
+      this.openModal();
     }
+  }
 
+  /**
+   * Live validation and calculation
+   */
+  calculate() {
     // Check we have required values
     if (!this.amount.value || (!this.calories.value && !this.carbs.value) || !this.serving.value) {
-      // @TODO: Add validation about missing fields
+      this.caloriesOutput.textContent = '0';
+      this.carbsOutput.textContent = '0';
+      this.saveBtn.disabled = true;
       return;
     }
 
@@ -140,6 +151,9 @@ class CarbCalculator {
       carbsVal < 0 ||
       servingVal <= 0
     ) {
+      this.caloriesOutput.textContent = '0';
+      this.carbsOutput.textContent = '0';
+      this.saveBtn.disabled = true;
       return;
     }
 
@@ -153,19 +167,34 @@ class CarbCalculator {
     const fixedCalories = totalCals.toFixed(2);
     const fixedCarbs = totalCarbs.toFixed(2);
 
-    // If decimcals are 00 then remove
+    // If decimals are 00 then remove
     this.caloriesOutput.textContent = fixedCalories.split('.')[1] === '00'
       ? fixedCalories.split('.')[0]
       : fixedCalories;
 
-      this.carbsOutput.textContent = fixedCarbs.split('.')[1] === '00'
+    this.carbsOutput.textContent = fixedCarbs.split('.')[1] === '00'
       ? fixedCarbs.split('.')[0]
       : fixedCarbs;
 
-    // Toggle the buttons
-    this.calculateBtn.setAttribute('hidden', '');
-    this.saveBtn.removeAttribute('hidden');
-    this.saveBtn.focus();
+    this.saveBtn.disabled = false;
+  }
+
+  /**
+   * Resets all form fields and outputs
+   */
+  reset() {
+    this.amount.value = '';
+    this.calories.value = '';
+    this.carbs.value = '';
+    this.serving.value = '100';
+    this.name.value = '';
+
+    this.caloriesOutput.textContent = '0';
+    this.carbsOutput.textContent = '0';
+    this.saveBtn.disabled = true;
+
+    this.syncServingPresets();
+    this.amount.focus();
   }
 
   /**
@@ -208,7 +237,7 @@ class CarbCalculator {
    */
   handleModalClose() {
     this.name.value = '';
-    if (!this.saveBtn.hasAttribute('hidden')) {
+    if (!this.saveBtn.disabled) {
       this.saveBtn.focus();
     }
   }
@@ -262,35 +291,11 @@ class CarbCalculator {
     localStorage.setItem('saved', JSON.stringify(updated));
     this.editingItemId = null;
 
-    this.amount.value = '';
-    this.calories.value = '';
-    this.carbs.value = '';
-    this.serving.value = '100';
-    this.name.value = '';
-
-    this.caloriesOutput.textContent = '0';
-    this.carbsOutput.textContent = '0';
-
-    this.toggleButtons();
-    this.syncServingPresets();
+    this.closeModal();
+    this.reset();
 
     this.setupList();
   }
-
-  /**
-   * Switches between calculate and save buttons
-   */
-  toggleButtons() {
-    if (this.calculateBtn.hasAttribute('hidden')) {
-      this.saveBtn.setAttribute('hidden', '');
-      this.calculateBtn.removeAttribute('hidden');
-    }
-
-    if (this.modal.open) {
-      this.modal.close();
-    }
-  }
-
 
   /**
    * Handles clicks on serving size preset chips
@@ -304,8 +309,8 @@ class CarbCalculator {
 
     const { serving } = chip.dataset;
     this.serving.value = serving;
-    this.toggleButtons();
     this.syncServingPresets();
+    this.calculate();
 
     if (serving === '') {
       this.serving.focus();
