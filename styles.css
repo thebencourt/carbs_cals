@@ -288,9 +288,19 @@ button:focus::before,
 
 .modal--active { display: block; }
 
+.modal__actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
 .modal .Form__btn {
-  margin-bottom: 0;
+  margin: 0;
   width: 100%;
+}
+
+button.Form__btn--secondary {
+  background-color: transparent;
 }
 
 .backdrop {
@@ -305,4 +315,7 @@ button:focus::before,
   z-index: 5;
 }
 
-.modal--active + .backdrop { opacity: 1; }
+.modal--active + .backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}

@@ -79,28 +79,37 @@
       <p class="Output__line"><span class="Output__total" id="calories-output">0</span> calories</p>
       <p class="Output__line"><span class="Output__total Output__total--carbs" id="carbs-output">0</span> carbs</p>
     </div>
-    <div id="modal" class="modal">
-      <div class="Form">
+    <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalLabel">
+      <form id="saveForm" class="Form">
         <div class="Form__fieldset">
           <div class="Form__field Form__field--md-3">
-            <label class="Form__label" for="name">
+            <label class="Form__label" id="modalLabel" for="name">
               Enter a name:
             </label>
             <div class="Form__inputWrapper">
               <input type="text" id="name" placeholder="Rice" />
             </div>
           </div>
-          <button
-            class="Form__btn"
-            id="saveEntry"
-            type="button"
-          >
-            Save
-          </button>
+          <div class="modal__actions">
+            <button
+              class="Form__btn Form__btn--secondary"
+              id="cancelSave"
+              type="button"
+            >
+              Cancel
+            </button>
+            <button
+              class="Form__btn"
+              id="saveEntry"
+              type="submit"
+            >
+              Save
+            </button>
+          </div>
         </div>
-      </div>
+      </form>
     </div>
-    <div class="backdrop"></div>
+    <div id="backdrop" class="backdrop"></div>
     <script src="/app.js" defer></script>
   </body>
 </html>
