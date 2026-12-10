@@ -1,0 +1,14 @@
+{
+  "name": "carbs-cals",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Quickly calculate the total calories and carbohydrates for a portion.",
+  "type": "module",
+  "license": "GPL-3.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
