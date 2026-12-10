@@ -2,10 +2,18 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   filterItems,
+  generateId,
   parseImportedItems,
   removeItem,
   upsertItem,
 } from '../js/savedItems.js';
+
+describe('generateId', () => {
+  it('generates a UUID via crypto.randomUUID', () => {
+    const id = generateId();
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+  });
+});
 
 describe('upsertItem', () => {
   it('appends a new item with a generated ID', () => {

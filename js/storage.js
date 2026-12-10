@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'saved';
+export const STORAGE_KEY = 'saved';
 
 /**
  * Safely loads and parses saved food items from storage.
