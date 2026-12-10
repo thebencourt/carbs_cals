@@ -12,9 +12,10 @@ describe('formatTotal', () => {
     assert.equal(formatTotal(0), '0');
   });
 
-  it('rounds to two decimal places when fractional', () => {
+  it('rounds to at most two decimal places without trailing zeros', () => {
     assert.equal(formatTotal(12.345), '12.35');
-    assert.equal(formatTotal(12.3), '12.30');
+    assert.equal(formatTotal(12.3), '12.3');
+    assert.equal(formatTotal(-0), '0');
   });
 });
 
@@ -33,7 +34,18 @@ describe('calculateNutrition', () => {
     );
     assert.deepEqual(
       calculateNutrition({ amount: '50', calories: '', carbs: '25', serving: '100' }),
-      { valid: true, calories: '0', carbs: '12.50' }
+      { valid: true, calories: '0', carbs: '12.5' }
+    );
+  });
+
+  it('accepts numeric valueAsNumber inputs including NaN for empty fields', () => {
+    assert.deepEqual(
+      calculateNutrition({ amount: 50, calories: Number.NaN, carbs: 25, serving: 100 }),
+      { valid: true, calories: '0', carbs: '12.5' }
+    );
+    assert.deepEqual(
+      calculateNutrition({ amount: Number.NaN, calories: 100, carbs: 20, serving: 100 }),
+      { valid: false, calories: '0', carbs: '0' }
     );
   });
 

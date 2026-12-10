@@ -1,13 +1,36 @@
 export const SERVING_PRESETS = ['100', '50', '30'];
 
+const totalFormatter = new Intl.NumberFormat('en-GB', {
+  maximumFractionDigits: 2,
+  useGrouping: false,
+});
+
 /**
- * Formats a numeric total to at most 2 decimal places, omitting ".00".
+ * Formats a numeric total to at most 2 decimal places, omitting trailing zeros.
  * @param {number} value
  * @returns {string}
  */
 export function formatTotal(value) {
-  const fixed = value.toFixed(2);
-  return fixed.endsWith('.00') ? fixed.slice(0, -3) : fixed;
+  return totalFormatter.format(value === 0 ? 0 : value);
+}
+
+/**
+ * Parses a raw string or numeric (`valueAsNumber`) form value.
+ * @param {string|number|null|undefined} raw
+ * @returns {{ present: boolean, value: number }}
+ */
+function parseNumericInput(raw) {
+  if (typeof raw === 'number') {
+    return Number.isNaN(raw)
+      ? { present: false, value: 0 }
+      : { present: true, value: raw };
+  }
+
+  if (raw == null || String(raw).trim() === '') {
+    return { present: false, value: 0 };
+  }
+
+  return { present: true, value: parseFloat(raw) };
 }
 
 /**
@@ -16,19 +39,19 @@ export function formatTotal(value) {
  * @returns {{ valid: boolean, calories: string, carbs: string }}
  */
 export function calculateNutrition({ amount, calories, carbs, serving }) {
-  const hasAmount = amount !== '' && amount != null;
-  const hasCalories = calories !== '' && calories != null;
-  const hasCarbs = carbs !== '' && carbs != null;
-  const hasServing = serving !== '' && serving != null;
+  const parsedAmount = parseNumericInput(amount);
+  const parsedCalories = parseNumericInput(calories);
+  const parsedCarbs = parseNumericInput(carbs);
+  const parsedServing = parseNumericInput(serving);
 
-  if (!hasAmount || (!hasCalories && !hasCarbs) || !hasServing) {
+  if (!parsedAmount.present || (!parsedCalories.present && !parsedCarbs.present) || !parsedServing.present) {
     return { valid: false, calories: '0', carbs: '0' };
   }
 
-  const amountVal = parseFloat(amount);
-  const caloriesVal = hasCalories ? parseFloat(calories) : 0;
-  const carbsVal = hasCarbs ? parseFloat(carbs) : 0;
-  const servingVal = parseFloat(serving);
+  const amountVal = parsedAmount.value;
+  const caloriesVal = parsedCalories.value;
+  const carbsVal = parsedCarbs.value;
+  const servingVal = parsedServing.value;
 
   if (
     !Number.isFinite(amountVal) ||
