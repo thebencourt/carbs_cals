@@ -256,6 +256,30 @@ button.Sidebar__closeBtn {
   margin: 1.5rem auto 1rem;
 }
 
+.ServingPresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+button.ServingPresets__chip {
+  background-color: transparent;
+  border: 1px solid rgba(177, 122, 204, 0.6);
+  border-radius: 999px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.875rem;
+  padding: 0.35rem 0.75rem;
+}
+
+button.ServingPresets__chip--active {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: var(--bg);
+  font-weight: 600;
+}
+
 
 /* OUTPUTS */
 
