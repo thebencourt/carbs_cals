@@ -138,8 +138,8 @@ class CarbCalculator {
       id: this.name.value.trim().replace(' ', '_'),
       name: this.name.value.trim(),
       amount: this.amount.value,
-      calories: this.caloriesOutput.textContent,
-      carbs: this.carbsOutput.textContent,
+      calories: this.calories.value,
+      carbs: this.carbs.value,
       serving: this.serving.value,
     };
 
