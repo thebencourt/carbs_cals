@@ -28,16 +28,19 @@ class CarbCalculator {
     // Sidebar
     this.sidebar = document.getElementById('sidebar');
     this.list = document.getElementById('savedList');
+    this.closeSidebarBtn = document.getElementById('closeSidebar');
 
     // Bind
     this.init = this.init.bind(this);
     this.setupList = this.setupList.bind(this);
     this.toggleList = this.toggleList.bind(this);
+    this.closeList = this.closeList.bind(this);
+    this.handleOutsideClick = this.handleOutsideClick.bind(this);
+    this.handleKeydown = this.handleKeydown.bind(this);
     this.handleSavedItemClick = this.handleSavedItemClick.bind(this);
     this.calculate = this.calculate.bind(this);
     this.openModal = this.openModal.bind(this);
     this.closeModal = this.closeModal.bind(this);
-    this.handleKeydown = this.handleKeydown.bind(this);
     this.save = this.save.bind(this);
     this.toggleButtons = this.toggleButtons.bind(this);
     this.showSavedItem = this.showSavedItem.bind(this);
@@ -48,23 +51,41 @@ class CarbCalculator {
   }
 
   init() {
-    if (localStorage.getItem('saved')) {
+    if (this.getSavedItems().length > 0) {
       this.listBtn.removeAttribute('hidden');
-      
       this.setupList();
     }
-  
-  
+
     // Add event listeners
     this.listBtn.addEventListener('click', this.toggleList);
+    this.closeSidebarBtn.addEventListener('click', this.closeList);
+    document.addEventListener('click', this.handleOutsideClick);
+    document.addEventListener('keydown', this.handleKeydown);
     this.list.addEventListener('click', this.handleSavedItemClick);
     this.form.addEventListener('submit', this.calculate);
     this.saveBtn.addEventListener('click', this.openModal);
     this.saveForm.addEventListener('submit', this.save);
     this.cancelSaveBtn.addEventListener('click', this.closeModal);
     this.backdrop.addEventListener('click', this.closeModal);
-    document.addEventListener('keydown', this.handleKeydown);
     this.numberInputs.forEach(i => i.addEventListener('input', this.toggleButtons));
+  }
+
+  /**
+   * Safely parses saved items from localStorage
+   * @returns {Array}
+   */
+  getSavedItems() {
+    const raw = localStorage.getItem('saved');
+    if (!raw) {
+      return [];
+    }
+
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   }
 
   /**
@@ -147,12 +168,18 @@ class CarbCalculator {
   }
 
   /**
-   * Handles Escape key to close the modal
+   * Handles Escape key to close the modal or sidebar
    * @param {KeyboardEvent} ev
    */
   handleKeydown(ev) {
-    if (ev.key === 'Escape' && this.modal.classList.contains('modal--active')) {
+    if (ev.key !== 'Escape') {
+      return;
+    }
+
+    if (this.modal.classList.contains('modal--active')) {
       this.closeModal();
+    } else if (this.sidebar.classList.contains('Sidebar--active')) {
+      this.closeList();
     }
   }
 
@@ -164,12 +191,21 @@ class CarbCalculator {
     if (ev) {
       ev.preventDefault();
     }
-    const savedItems = localStorage.getItem('saved');
-    const parsed = savedItems ? JSON.parse(savedItems) : [];
+
+    const trimmedName = this.name.value.trim();
+    if (!trimmedName) {
+      this.name.focus();
+      return;
+    }
+
+    const parsed = this.getSavedItems();
+    const id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
     const data = {
-      id: this.name.value.trim().replace(' ', '_'),
-      name: this.name.value.trim(),
+      id,
+      name: trimmedName,
       amount: this.amount.value,
       calories: this.calories.value,
       carbs: this.carbs.value,
@@ -222,38 +258,58 @@ class CarbCalculator {
   }
 
   /**
+   * Closes the sidebar
+   */
+  closeList() {
+    this.sidebar.classList.remove('Sidebar--active');
+  }
+
+  /**
+   * Closes the sidebar when clicking outside of it
+   * @param {MouseEvent} ev
+   */
+  handleOutsideClick(ev) {
+    if (
+      this.sidebar.classList.contains('Sidebar--active') &&
+      !this.sidebar.contains(ev.target) &&
+      !this.listBtn.contains(ev.target)
+    ) {
+      this.closeList();
+    }
+  }
+
+  /**
    * setupList
    */
   setupList() {
-    const items = localStorage.getItem('saved');
-    const parsed = JSON.parse(items);
+    const parsed = this.getSavedItems();
     const frag = document.createDocumentFragment();
-    
+
     parsed.forEach(p => {
       const li = document.createElement('li');
       li.className = 'Sidebar__listItem';
-      li.innerHTML = `
-        <button
-          class="Sidebar__listItemBtn Sidebar__listItemBtn--name"
-          data-action="show"
-          data-id="${p.id}"
-          type="button"
-        >
-          ${p.name}
-        </button>
-        <button
-          class="Sidebar__listItemBtn Sidebar__listItemBtn--remove"
-          data-action="remove"
-          data-id="${p.id}"
-          type="button"
-        >
-          X
-        </button>
-      `;
+
+      const nameBtn = document.createElement('button');
+      nameBtn.className = 'Sidebar__listItemBtn Sidebar__listItemBtn--name';
+      nameBtn.dataset.action = 'show';
+      nameBtn.dataset.id = p.id;
+      nameBtn.type = 'button';
+      nameBtn.textContent = p.name;
+
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'Sidebar__listItemBtn Sidebar__listItemBtn--remove';
+      removeBtn.dataset.action = 'remove';
+      removeBtn.dataset.id = p.id;
+      removeBtn.type = 'button';
+      removeBtn.setAttribute('aria-label', `Remove ${p.name}`);
+      removeBtn.textContent = 'X';
+
+      li.appendChild(nameBtn);
+      li.appendChild(removeBtn);
       frag.appendChild(li);
     });
 
-    this.list.innerHTML = '';
+    this.list.textContent = '';
     this.list.appendChild(frag);
   }
 
@@ -261,7 +317,11 @@ class CarbCalculator {
    * @param {Event} ev Click event
    */
   handleSavedItemClick(ev) {
-    const item = ev.target;
+    const item = ev.target.closest('button[data-action]');
+    if (!item) {
+      return;
+    }
+
     const { dataset: { action, id } } = item;
 
     if (action === 'show') {
@@ -277,9 +337,11 @@ class CarbCalculator {
    * @param {string} id ID of item to show
    */
   showSavedItem(id) {
-    const saved = localStorage.getItem('saved');
-    const parsed = JSON.parse(saved);
+    const parsed = this.getSavedItems();
     const selected = parsed.find(x => x.id === id);
+    if (!selected) {
+      return;
+    }
 
     this.amount.value = selected.amount;
     this.calories.value = selected.calories;
@@ -287,15 +349,14 @@ class CarbCalculator {
     this.serving.value = selected.serving;
 
     this.calculate();
-    this.toggleList();
+    this.closeList();
   }
 
   /**
    * @param {string} id ID of item to remove
    */
   removeSavedItem(id) {
-    const saved = localStorage.getItem('saved');
-    const parsed = JSON.parse(saved);
+    const parsed = this.getSavedItems();
     const updated = parsed.filter(x => x.id !== id);
 
     localStorage.setItem('saved', JSON.stringify(updated));
@@ -303,7 +364,7 @@ class CarbCalculator {
 
     if (!updated.length) {
       this.listBtn.setAttribute('hidden', '');
-      this.toggleList();
+      this.closeList();
     }
   }
 }
