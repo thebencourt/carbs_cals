@@ -74,7 +74,6 @@ export class CarbCalculator {
     const { signal } = this.#ac;
     this.#form.addEventListener('submit', this.#handleFormSubmit, { signal });
     this.#form.addEventListener('reset', this.#handleFormReset, { signal });
-    this.#saveBtn.addEventListener('click', this.#openSaveModal, { signal });
     this.#numberInputs.forEach(input => input.addEventListener('input', this.#calculate, { signal }));
     this.#serving.addEventListener('input', this.#syncServingPresets, { signal });
     this.#servingPresets.addEventListener('click', this.#handleServingPresetClick, { signal });
@@ -106,13 +105,13 @@ export class CarbCalculator {
    */
   #handleFormReset = () => {
     this.#editingItemId = null;
-    queueMicrotask(() => {
+    setTimeout(() => {
       this.#caloriesOutput.textContent = '0';
       this.#carbsOutput.textContent = '0';
       this.#saveBtn.disabled = true;
       this.#syncServingPresets();
       this.#amount.focus();
-    });
+    }, 0);
   };
 
   /**
@@ -173,7 +172,7 @@ export class CarbCalculator {
     this.#editingItemId = null;
 
     this.#saveModal.close();
-    this.#form.reset();
+    HTMLFormElement.prototype.reset.call(this.#form);
     this.#sidebar.render();
   };
 
