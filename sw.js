@@ -1,4 +1,4 @@
-const CACHE_NAME = 'carbs-cals-v3';
+const CACHE_NAME = 'carbs-cals-v4';
 const ASSETS = [
   '/',
   '/index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   '/js/main.js',
   '/js/calculator.js',
   '/js/savedItems.js',
+  '/js/settings.js',
   '/js/storage.js',
   '/js/sidebar.js',
   '/js/saveModal.js',

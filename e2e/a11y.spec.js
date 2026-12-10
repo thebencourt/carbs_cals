@@ -55,6 +55,21 @@ test.describe('Accessibility (WCAG 2.1 A/AA)', () => {
     await expectNoA11yViolations(page);
   });
 
+  test('open settings dialog and enabled insulin output have no violations', async ({ page }) => {
+    await page.goto('/');
+    await page.click('#settingsBtn');
+    await expect(page.locator('#settingsModal')).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    await page.check('#icrEnabled');
+    await page.fill('#icrRatio', '10');
+    await page.click('#saveSettings');
+    await page.fill('#amount', '100');
+    await page.fill('#carbs', '35');
+    await expect(page.locator('#insulinOutputLine')).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+
   test('mobile viewport has no violations', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
