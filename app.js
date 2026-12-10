@@ -80,12 +80,16 @@ class CarbCalculator {
     const carbsVal = parseFloat(this.carbs.value) || 0;
     const servingVal = parseFloat(this.serving.value);
 
-    // Check values entered are valid
+    // Check values entered are valid and prevent division by zero or negative values
     if (
-      Number.isNaN(amountVal) ||
-      Number.isNaN(caloriesVal) ||
-      Number.isNaN(carbsVal) ||
-      Number.isNaN(servingVal)
+      !Number.isFinite(amountVal) ||
+      !Number.isFinite(caloriesVal) ||
+      !Number.isFinite(carbsVal) ||
+      !Number.isFinite(servingVal) ||
+      amountVal < 0 ||
+      caloriesVal < 0 ||
+      carbsVal < 0 ||
+      servingVal <= 0
     ) {
       return;
     }
