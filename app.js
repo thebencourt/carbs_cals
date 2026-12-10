@@ -23,7 +23,6 @@ class CarbCalculator {
     this.modal = document.getElementById('modal');
     this.saveForm = document.getElementById('saveForm');
     this.cancelSaveBtn = document.getElementById('cancelSave');
-    this.backdrop = document.getElementById('backdrop');
 
     // Sidebar
     this.sidebar = document.getElementById('sidebar');
@@ -41,6 +40,8 @@ class CarbCalculator {
     this.calculate = this.calculate.bind(this);
     this.openModal = this.openModal.bind(this);
     this.closeModal = this.closeModal.bind(this);
+    this.handleModalClick = this.handleModalClick.bind(this);
+    this.handleModalClose = this.handleModalClose.bind(this);
     this.save = this.save.bind(this);
     this.toggleButtons = this.toggleButtons.bind(this);
     this.showSavedItem = this.showSavedItem.bind(this);
@@ -66,7 +67,8 @@ class CarbCalculator {
     this.saveBtn.addEventListener('click', this.openModal);
     this.saveForm.addEventListener('submit', this.save);
     this.cancelSaveBtn.addEventListener('click', this.closeModal);
-    this.backdrop.addEventListener('click', this.closeModal);
+    this.modal.addEventListener('click', this.handleModalClick);
+    this.modal.addEventListener('close', this.handleModalClose);
     this.numberInputs.forEach(i => i.addEventListener('input', this.toggleButtons));
   }
 
@@ -152,15 +154,35 @@ class CarbCalculator {
    * Opens the save entry modal
    */
   openModal() {
-    this.modal.classList.add('modal--active');
+    if (!this.modal.open) {
+      this.modal.showModal();
+    }
     requestAnimationFrame(() => this.name.focus());
   }
 
   /**
-   * Closes the save entry modal without saving
+   * Closes the save entry modal
    */
   closeModal() {
-    this.modal.classList.remove('modal--active');
+    if (this.modal.open) {
+      this.modal.close();
+    }
+  }
+
+  /**
+   * Closes the native dialog when clicking on its backdrop
+   * @param {MouseEvent} ev
+   */
+  handleModalClick(ev) {
+    if (ev.target === this.modal) {
+      this.closeModal();
+    }
+  }
+
+  /**
+   * Cleans up modal state and restores focus after the dialog closes
+   */
+  handleModalClose() {
     this.name.value = '';
     if (!this.saveBtn.hasAttribute('hidden')) {
       this.saveBtn.focus();
@@ -168,17 +190,11 @@ class CarbCalculator {
   }
 
   /**
-   * Handles Escape key to close the modal or sidebar
+   * Handles Escape key to close the sidebar (dialog handles Escape natively)
    * @param {KeyboardEvent} ev
    */
   handleKeydown(ev) {
-    if (ev.key !== 'Escape') {
-      return;
-    }
-
-    if (this.modal.classList.contains('modal--active')) {
-      this.closeModal();
-    } else if (this.sidebar.classList.contains('Sidebar--active')) {
+    if (ev.key === 'Escape' && !this.modal.open && this.sidebar.classList.contains('Sidebar--active')) {
       this.closeList();
     }
   }
@@ -244,8 +260,8 @@ class CarbCalculator {
       this.calculateBtn.removeAttribute('hidden');
     }
 
-    if (this.modal.classList.contains('modal--active')) {
-      this.modal.classList.remove('modal--active');
+    if (this.modal.open) {
+      this.modal.close();
     }
   }
 
@@ -254,7 +270,8 @@ class CarbCalculator {
    * toggleList
    */
   toggleList() {
-    this.sidebar.classList.toggle('Sidebar--active');
+    const isActive = this.sidebar.classList.toggle('Sidebar--active');
+    this.listBtn.setAttribute('aria-expanded', String(isActive));
   }
 
   /**
@@ -262,6 +279,7 @@ class CarbCalculator {
    */
   closeList() {
     this.sidebar.classList.remove('Sidebar--active');
+    this.listBtn.setAttribute('aria-expanded', 'false');
   }
 
   /**
