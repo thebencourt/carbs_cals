@@ -22,7 +22,17 @@
       </button>
     </header>
     <aside class="Sidebar" id="sidebar">
-      <h2>Saved Items</h2>
+      <div class="Sidebar__header">
+        <h2>Saved Items</h2>
+        <button
+          class="Sidebar__closeBtn"
+          id="closeSidebar"
+          type="button"
+          aria-label="Close saved items"
+        >
+          &times;
+        </button>
+      </div>
       <ul class="Sidebar__list" id="savedList"></ul>
     </aside>
     <form id="form" class="Form">
