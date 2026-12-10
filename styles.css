@@ -131,6 +131,8 @@ button:focus::before,
 
 .Sidebar {
   background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
   height: 100vh;
   height: -webkit-fill-available;
   left: 0;
@@ -143,6 +145,27 @@ button:focus::before,
   transition: transform ease-in-out .3s;
   width: 80vw;
   z-index: 10;
+}
+
+.Sidebar__searchWrapper {
+  margin-bottom: 1rem;
+}
+
+.Sidebar__search {
+  background-color: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: var(--radius);
+  color: var(--text);
+  display: block;
+  font: inherit;
+  font-size: 0.9rem;
+  outline: 0;
+  padding: 0.65rem 0.85rem;
+  width: 100%;
+}
+
+.Sidebar__search:focus {
+  border-color: var(--secondary);
 }
 
 .Sidebar__header {
@@ -172,6 +195,7 @@ button.Sidebar__closeBtn {
 }
 
 .Sidebar__list {
+  flex: 1;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -179,33 +203,96 @@ button.Sidebar__closeBtn {
 
 .Sidebar__listItem {
   align-items: center;
+  gap: 0.5rem;
   justify-content: space-between;
   display: flex;
 }
 
 .Sidebar__listItem:not(:last-child) {
   border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-  margin-bottom: 1rem;
-  padding-bottom: 1rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
 }
 
 .Sidebar__listItem .Sidebar__listItemBtn {
   align-items: center;
   cursor: pointer;
   display: flex;
-  height: 1.5rem;
+  flex-shrink: 0;
+  height: 1.75rem;
   justify-content: center;
   padding: 0;
-  width: 1.5rem;
+  width: 1.75rem;
 }
 
 .Sidebar__listItem .Sidebar__listItemBtn--name {
+  align-items: flex-start;
   background-color: transparent;
   border: none;
   color: var(--text);
   flex: 1;
+  flex-direction: column;
   font-weight: 400;
-  justify-content: flex-start;
+  height: auto;
+  justify-content: center;
+  min-width: 0;
+  text-align: left;
+  width: auto;
+}
+
+.Sidebar__itemTitle {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.Sidebar__itemMeta {
+  font-size: 0.8rem;
+  margin-top: 0.15rem;
+  opacity: 0.7;
+}
+
+.Sidebar__listItem .Sidebar__listItemBtn--edit {
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.Sidebar__empty {
+  font-size: 0.9rem;
+  margin: 1rem 0;
+  opacity: 0.65;
+  text-align: center;
+}
+
+.Sidebar__footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+}
+
+.Sidebar__backupActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+button.Sidebar__backupBtn {
+  flex: 1;
+  font-size: 0.85rem;
+  margin: 0;
+  padding: 0.55rem 0.5rem;
+}
+
+.Sidebar__status {
+  font-size: 0.8rem;
+  margin-top: 0.5rem;
+  min-height: 1.1em;
+  opacity: 0.8;
+  text-align: center;
 }
 
 /* FORM */

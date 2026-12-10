@@ -30,6 +30,13 @@ class CarbCalculator {
     this.sidebar = document.getElementById('sidebar');
     this.list = document.getElementById('savedList');
     this.closeSidebarBtn = document.getElementById('closeSidebar');
+    this.savedSearch = document.getElementById('savedSearch');
+    this.savedEmpty = document.getElementById('savedEmpty');
+    this.exportSavedBtn = document.getElementById('exportSaved');
+    this.importSavedBtn = document.getElementById('importSaved');
+    this.importFileInput = document.getElementById('importFile');
+    this.importStatus = document.getElementById('importStatus');
+    this.editingItemId = null;
 
     // Bind
     this.init = this.init.bind(this);
@@ -39,6 +46,9 @@ class CarbCalculator {
     this.handleOutsideClick = this.handleOutsideClick.bind(this);
     this.handleKeydown = this.handleKeydown.bind(this);
     this.handleSavedItemClick = this.handleSavedItemClick.bind(this);
+    this.handleSearchInput = this.handleSearchInput.bind(this);
+    this.exportSavedItems = this.exportSavedItems.bind(this);
+    this.handleImportFile = this.handleImportFile.bind(this);
     this.calculate = this.calculate.bind(this);
     this.openModal = this.openModal.bind(this);
     this.closeModal = this.closeModal.bind(this);
@@ -56,14 +66,15 @@ class CarbCalculator {
   }
 
   init() {
-    if (this.getSavedItems().length > 0) {
-      this.listBtn.removeAttribute('hidden');
-      this.setupList();
-    }
+    this.setupList();
 
     // Add event listeners
     this.listBtn.addEventListener('click', this.toggleList);
     this.closeSidebarBtn.addEventListener('click', this.closeList);
+    this.savedSearch.addEventListener('input', this.handleSearchInput);
+    this.exportSavedBtn.addEventListener('click', this.exportSavedItems);
+    this.importSavedBtn.addEventListener('click', () => this.importFileInput.click());
+    this.importFileInput.addEventListener('change', this.handleImportFile);
     document.addEventListener('click', this.handleOutsideClick);
     document.addEventListener('keydown', this.handleKeydown);
     this.list.addEventListener('click', this.handleSavedItemClick);
@@ -161,6 +172,12 @@ class CarbCalculator {
    * Opens the save entry modal
    */
   openModal() {
+    if (this.editingItemId) {
+      const existing = this.getSavedItems().find(x => x.id === this.editingItemId);
+      if (existing) {
+        this.name.value = existing.name;
+      }
+    }
     if (!this.modal.open) {
       this.modal.showModal();
     }
@@ -222,9 +239,12 @@ class CarbCalculator {
     }
 
     const parsed = this.getSavedItems();
-    const id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const isEditing = Boolean(this.editingItemId && parsed.some(x => x.id === this.editingItemId));
+    const id = isEditing
+      ? this.editingItemId
+      : (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}_${Math.random().toString(36).slice(2)}`);
 
     const data = {
       id,
@@ -235,12 +255,12 @@ class CarbCalculator {
       serving: this.serving.value,
     };
 
-    const updated = [
-      ...parsed,
-      data,
-    ];
+    const updated = isEditing
+      ? parsed.map(item => (item.id === id ? data : item))
+      : [...parsed, data];
 
     localStorage.setItem('saved', JSON.stringify(updated));
+    this.editingItemId = null;
 
     this.amount.value = '';
     this.calories.value = '';
@@ -254,8 +274,6 @@ class CarbCalculator {
     this.toggleButtons();
     this.syncServingPresets();
 
-    this.listBtn.removeAttribute('hidden');
-    
     this.setupList();
   }
 
@@ -341,13 +359,109 @@ class CarbCalculator {
   }
 
   /**
+   * Filters the saved items list when typing in search
+   */
+  handleSearchInput() {
+    this.setupList();
+  }
+
+  /**
+   * Exports saved items as a downloadable JSON file
+   */
+  exportSavedItems() {
+    const items = this.getSavedItems();
+    if (!items.length) {
+      this.importStatus.textContent = 'No saved foods to export.';
+      return;
+    }
+
+    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'carbs-cals-saved-foods.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    this.importStatus.textContent = `Exported ${items.length} item${items.length === 1 ? '' : 's'}.`;
+  }
+
+  /**
+   * Imports saved items from a user-selected JSON backup file
+   * @param {Event} ev
+   */
+  handleImportFile(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    this.importFileInput.value = '';
+    if (!file) {
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!Array.isArray(parsed)) {
+          throw new Error('Expected an array');
+        }
+
+        const existing = this.getSavedItems();
+        const existingIds = new Set(existing.map(item => item.id));
+        const validNew = [];
+
+        parsed.forEach(entry => {
+          if (!entry || typeof entry.name !== 'string' || !entry.name.trim()) {
+            return;
+          }
+
+          const rawId = typeof entry.id === 'string' && entry.id.trim()
+            ? entry.id.trim()
+            : `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+          const id = existingIds.has(rawId)
+            ? `${rawId}_${Math.random().toString(36).slice(2, 6)}`
+            : rawId;
+          existingIds.add(id);
+
+          validNew.push({
+            id,
+            name: entry.name.trim(),
+            amount: entry.amount != null ? String(entry.amount) : '',
+            calories: entry.calories != null ? String(entry.calories) : '',
+            carbs: entry.carbs != null ? String(entry.carbs) : '',
+            serving: entry.serving != null && String(entry.serving) ? String(entry.serving) : '100',
+          });
+        });
+
+        if (!validNew.length) {
+          this.importStatus.textContent = 'No valid foods found in file.';
+          return;
+        }
+
+        const merged = [...existing, ...validNew];
+        localStorage.setItem('saved', JSON.stringify(merged));
+        this.setupList();
+        this.importStatus.textContent = `Imported ${validNew.length} item${validNew.length === 1 ? '' : 's'}.`;
+      } catch {
+        this.importStatus.textContent = 'Could not read JSON backup file.';
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /**
    * setupList
    */
   setupList() {
-    const parsed = this.getSavedItems();
+    const allItems = this.getSavedItems();
+    const query = this.savedSearch ? this.savedSearch.value.trim().toLowerCase() : '';
+    const filtered = query
+      ? allItems.filter(p => p.name.toLowerCase().includes(query))
+      : allItems;
+
     const frag = document.createDocumentFragment();
 
-    parsed.forEach(p => {
+    filtered.forEach(p => {
       const li = document.createElement('li');
       li.className = 'Sidebar__listItem';
 
@@ -356,7 +470,28 @@ class CarbCalculator {
       nameBtn.dataset.action = 'show';
       nameBtn.dataset.id = p.id;
       nameBtn.type = 'button';
-      nameBtn.textContent = p.name;
+
+      const title = document.createElement('span');
+      title.className = 'Sidebar__itemTitle';
+      title.textContent = p.name;
+
+      const meta = document.createElement('span');
+      meta.className = 'Sidebar__itemMeta';
+      const carbsText = p.carbs || '0';
+      const calsText = p.calories || '0';
+      const servingText = p.serving || '100';
+      meta.textContent = `${carbsText}g carbs · ${calsText} cal / ${servingText}g`;
+
+      nameBtn.appendChild(title);
+      nameBtn.appendChild(meta);
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'Sidebar__listItemBtn Sidebar__listItemBtn--edit';
+      editBtn.dataset.action = 'edit';
+      editBtn.dataset.id = p.id;
+      editBtn.type = 'button';
+      editBtn.setAttribute('aria-label', `Edit ${p.name}`);
+      editBtn.textContent = '✎';
 
       const removeBtn = document.createElement('button');
       removeBtn.className = 'Sidebar__listItemBtn Sidebar__listItemBtn--remove';
@@ -367,12 +502,23 @@ class CarbCalculator {
       removeBtn.textContent = 'X';
 
       li.appendChild(nameBtn);
+      li.appendChild(editBtn);
       li.appendChild(removeBtn);
       frag.appendChild(li);
     });
 
     this.list.textContent = '';
     this.list.appendChild(frag);
+
+    if (!allItems.length) {
+      this.savedEmpty.textContent = 'No saved foods yet.';
+      this.savedEmpty.removeAttribute('hidden');
+    } else if (!filtered.length) {
+      this.savedEmpty.textContent = 'No matching foods.';
+      this.savedEmpty.removeAttribute('hidden');
+    } else {
+      this.savedEmpty.setAttribute('hidden', '');
+    }
   }
 
   /**
@@ -390,12 +536,17 @@ class CarbCalculator {
       this.showSavedItem(id);
     }
 
+    if (action === 'edit') {
+      this.editSavedItem(id);
+    }
+
     if (action === 'remove') {
       this.removeSavedItem(id);
     }
   }
 
   /**
+   * Loads a saved food's nutrition label and focuses Amount (g) for today's portion
    * @param {string} id ID of item to show
    */
   showSavedItem(id) {
@@ -405,14 +556,42 @@ class CarbCalculator {
       return;
     }
 
-    this.amount.value = selected.amount;
+    this.editingItemId = null;
+    this.amount.value = '';
     this.calories.value = selected.calories;
     this.carbs.value = selected.carbs;
-    this.serving.value = selected.serving;
-    this.syncServingPresets();
+    this.serving.value = selected.serving || '100';
+    this.caloriesOutput.textContent = '0';
+    this.carbsOutput.textContent = '0';
 
+    this.toggleButtons();
+    this.syncServingPresets();
+    this.closeList();
+    this.amount.focus();
+  }
+
+  /**
+   * Loads a saved food for editing so saving updates it in place
+   * @param {string} id ID of item to edit
+   */
+  editSavedItem(id) {
+    const parsed = this.getSavedItems();
+    const selected = parsed.find(x => x.id === id);
+    if (!selected) {
+      return;
+    }
+
+    this.editingItemId = selected.id;
+    this.amount.value = selected.amount || selected.serving || '100';
+    this.calories.value = selected.calories;
+    this.carbs.value = selected.carbs;
+    this.serving.value = selected.serving || '100';
+    this.name.value = selected.name;
+
+    this.syncServingPresets();
     this.calculate();
     this.closeList();
+    this.calories.focus();
   }
 
   /**
@@ -421,14 +600,12 @@ class CarbCalculator {
   removeSavedItem(id) {
     const parsed = this.getSavedItems();
     const updated = parsed.filter(x => x.id !== id);
+    if (this.editingItemId === id) {
+      this.editingItemId = null;
+    }
 
     localStorage.setItem('saved', JSON.stringify(updated));
     this.setupList();
-
-    if (!updated.length) {
-      this.listBtn.setAttribute('hidden', '');
-      this.closeList();
-    }
   }
 }
 
