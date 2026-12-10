@@ -250,12 +250,6 @@ button.Sidebar__closeBtn {
   flex: 1 1 calc(50% - 0.75rem);
 }
 
-@media (min-width: 600px) {
-  .Form__field--md-3 {
-    flex: 1 1 0;
-  }
-}
-
 .Form__label {
   display: block;
   margin: 0 0 0.75rem;
