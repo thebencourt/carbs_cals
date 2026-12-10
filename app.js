@@ -13,6 +13,8 @@ class CarbCalculator {
     this.calories = document.getElementById('calories');
     this.carbs = document.getElementById('carbs');
     this.serving = document.getElementById('serving');
+    this.servingPresets = document.getElementById('servingPresets');
+    this.servingPresetBtns = document.querySelectorAll('.ServingPresets__chip');
     this.name = document.getElementById('name');
 
     // Outputs
@@ -43,6 +45,8 @@ class CarbCalculator {
     this.closeModal = this.closeModal.bind(this);
     this.save = this.save.bind(this);
     this.toggleButtons = this.toggleButtons.bind(this);
+    this.handleServingPresetClick = this.handleServingPresetClick.bind(this);
+    this.syncServingPresets = this.syncServingPresets.bind(this);
     this.showSavedItem = this.showSavedItem.bind(this);
     this.removeSavedItem = this.removeSavedItem.bind(this);
 
@@ -68,6 +72,9 @@ class CarbCalculator {
     this.cancelSaveBtn.addEventListener('click', this.closeModal);
     this.backdrop.addEventListener('click', this.closeModal);
     this.numberInputs.forEach(i => i.addEventListener('input', this.toggleButtons));
+    this.serving.addEventListener('input', this.syncServingPresets);
+    this.servingPresets.addEventListener('click', this.handleServingPresetClick);
+    this.syncServingPresets();
   }
 
   /**
@@ -222,13 +229,14 @@ class CarbCalculator {
     this.amount.value = '';
     this.calories.value = '';
     this.carbs.value = '';
-    this.serving.value = '';
+    this.serving.value = '100';
     this.name.value = '';
 
     this.caloriesOutput.textContent = '0';
     this.carbsOutput.textContent = '0';
 
     this.toggleButtons();
+    this.syncServingPresets();
 
     this.listBtn.removeAttribute('hidden');
     
@@ -249,6 +257,42 @@ class CarbCalculator {
     }
   }
 
+
+  /**
+   * Handles clicks on serving size preset chips
+   * @param {MouseEvent} ev
+   */
+  handleServingPresetClick(ev) {
+    const chip = ev.target.closest('.ServingPresets__chip');
+    if (!chip) {
+      return;
+    }
+
+    const { serving } = chip.dataset;
+    this.serving.value = serving;
+    this.toggleButtons();
+    this.syncServingPresets();
+
+    if (serving === '') {
+      this.serving.focus();
+    }
+  }
+
+  /**
+   * Highlights the matching serving size preset chip
+   */
+  syncServingPresets() {
+    const current = this.serving.value.trim();
+    const presetValues = ['100', '50', '30'];
+    const isCustom = !presetValues.includes(current);
+
+    this.servingPresetBtns.forEach(btn => {
+      const target = btn.dataset.serving;
+      const isActive = target === '' ? isCustom : target === current;
+      btn.classList.toggle('ServingPresets__chip--active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
+  }
 
   /**
    * toggleList
@@ -347,6 +391,7 @@ class CarbCalculator {
     this.calories.value = selected.calories;
     this.carbs.value = selected.carbs;
     this.serving.value = selected.serving;
+    this.syncServingPresets();
 
     this.calculate();
     this.closeList();
